@@ -22,7 +22,7 @@ function get_maior_lance(historico){
     return maior;
 }
 //Objeto com as informações do leilão
-let estado = {item_leiloado: "iPhone Duo", tempo: 50, lider: "Inicial", maior_lance: 1500, acabou: false}
+let estado = {item_leiloado: "iPhone Duo", tempo: 60, lider: "Inicial", maior_lance: 1500, acabou: false}
 
 
 //Função que atualiza os clientes segundo a segundo, passando o dict estado e a array historico_lances.

@@ -19,6 +19,8 @@ const server_message = document.getElementById("server_message");
 
 const info_leilao = document.getElementById("info");
 
+const alerta = document.getElementById("alertas");
+
 //fica esperando novas atualizações do server e muda o texto do html
 socket.on('update', msg => {
 
@@ -31,8 +33,11 @@ socket.on('update', msg => {
         isLeader = true;
     }
     else if (isLeader) {
-        alert("Você perdeu a liderança!");
+        alerta.textContent = "Você perdeu a liderança!";
         isLeader = false;
+        setTimeout(() => {
+            alerta.textContent = ""
+        }, 4000);
     }
 })
 
@@ -69,8 +74,9 @@ socket.on('fim', (ganhador) => {
 
 //Se acontecer algum problema com o servidor, um alerta é exibido.
 socket.on('disconnect', () => {
-    alert("Algo deu errado. O servidor foi encerrado.");
-})
+    alerta.textContent = "Algo deu errado e o servidor encerrou a conexão...";
+    }
+)
 
 //Aqui ele manda o comando (texto dentro da caixa de texto do html) para o servidor quando o botão "Enviar Comando" é apertado
 document.querySelector('button').onclick = () => {
