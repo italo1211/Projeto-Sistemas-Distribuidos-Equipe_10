@@ -4,9 +4,14 @@ const http = require('http').createServer();
 //Pensei em usar essa biblioteca socket.IO porque ela usa websockets de uma
 //  maneira mais prática e consegue fazer broadcast no servidor.
 
+//Esse array guarda os históricos de lances, é útil para que quando algum usuário se desconectar, 
+//o servidor consiga excluir os lances anteriores do usuário.
+//cada item do historico é uma array com o id do user e valor dado.
 let historico_lances = [["Lance inicial", 1500]]
 
 
+//Essa função serve para descobrir quem é o líder do leilão com base no histórico de lances
+//ela retorna a array do maior lance
 function get_maior_lance(historico){
     let maior = ["inicial", 1500];
     for (const lance of historico){
@@ -17,10 +22,11 @@ function get_maior_lance(historico){
     return maior;
 }
 //Objeto com as informações do leilão
-let estado = {item_leiloado: "iPhone Duo", tempo: 10, lider: "Inicial", maior_lance: 1500, acabou: false}
+let estado = {item_leiloado: "iPhone Duo", tempo: 50, lider: "Inicial", maior_lance: 1500, acabou: false}
 
 
-
+//Função que atualiza os clientes segundo a segundo, passando o dict estado e a array historico_lances.
+//Quando o tempo termina, começa a emitir o sinal "fim" para os clientes, com o ganhador do leilão.
 function atualizar_clientes(estado, socket) {
     if (estado.tempo > 0) {
         socket.emit('update', estado);
@@ -32,6 +38,7 @@ function atualizar_clientes(estado, socket) {
 
 }
 
+//lógica de tempo do leilão
 function atualizar_leilao(estado){
     if (estado.tempo > 0){
         estado.tempo -= 1;
@@ -55,7 +62,6 @@ io.on('connection', socket => {
     // o evento "response" emitido aqui retorna o feedback ao cliente
     socket.on('comando', comando => {
     if(estado.tempo>0){ //if que ignora comandos que forem feitos após o encerramento do leilao
-        //provavelmente a condicao mudará se quisermos consultar quem arrematou o item após o termino
 
         if (comando.toUpperCase().startsWith("BID")){//caso seja digitado em maiuscula ou minuuscula, o comando será reconhecido
             let valor = comando.slice(4);
@@ -92,6 +98,7 @@ io.on('connection', socket => {
         socket.emit('response', "O leilão já chegou ao fim.");
     }
 })
+    //Quando um cliente desconecta, os lances dados por ele são apagados do histórico e uma mensagem é logada no terminal,
     socket.on("disconnect", (reason) => {
         console.log(`O user ${socket.id} se desconectou!`)
         for ( const username_lance of historico_lances){
@@ -105,7 +112,7 @@ io.on('connection', socket => {
         }
     });
     //Isso aqui fica repetindo de segundo a segundo e emite o estado do leilão aos clientes, uma vez que chama a função atualizar clientes lá em cima.
-    //emite o evento "update" que manda o estado atualizado do leilão.
+    //emite o evento "update" que manda o estado atualizado do leilão e o evento "history" que manda o histórico de lances.
     setInterval(atualizar_clientes, 1000, estado, socket);
 })
 
