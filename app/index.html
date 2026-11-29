@@ -4,33 +4,46 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Leilão</title>
+    <link rel="stylesheet" href="index.css">
     <script src="https://cdn.socket.io/socket.io-3.0.0.js"></script>
     <script defer src="app.js"></script>
 </head>
 <body>
-    <p>ID de Usuário: <span id="user">Esperando conexão...</span></p>
-    <div style="display: flex; flex-direction: row; gap: 200px;">
-        <div>
-            <p>Lista de comandos:</p>
-            <ul>
-                <li>'BID + valor' para enviar lances</li>
-                <li>'STATUS' para saber se o leilão ainda está em andamento</li>
-            </ul>
+    <p id="user_id">ID de Usuário: <span id="user">Esperando conexão...</span></p>
+    <div id="leilao">
+        <div style="display: flex; flex-direction: row; gap: 200px;">
+            <div id="lista_comando">
+                <p>Lista de comandos:</p>
+                <ul>
+                    <li>'BID + valor' para enviar lances</li>
+                    <li>'STATUS' para saber se o leilão ainda está em andamento</li>
+                </ul>
+                <input placeholder="Digite o comando desejado...">
+                <button>Enviar comando</button>
+            </div>
+            <div id="mensagens_server">
+                <h2>Mesagem do servidor</h2>
+                <p id="server_message">Esperando comando...</p>
+            </div>
+            
         </div>
-        <div>
-            <h2>Mesagem do servidor</h2>
-            <p id="server_message">Esperando comando...</p>
-        </div>
-    </div>
 
-    <input placeholder="Digite o comando desejado...">
-    <button>Enviar comando</button>
-    <div>
-       <h1>Estado do leilão</h1>
-       <p>Item leiloado: <span id="item">Esperando conexão...</span> </p>
-       <p>Maior lance atual: <span id="maior_lance">Esperando conexão...</span> reais por <span id="lider">Esperando conexão...</span> </p>
-       <p>Tempo até término: <span id="tempo">Esperando conexão...</span> segundos </p> 
+        <div id="info">
+            <div id="estado">
+                <h2>Estado do leilão</h2>
+                <p class="info_leilao">Item leiloado: <span class="destaque" id="item">Esperando conexão...</span> </p>
+                <p class="info_leilao">Maior lance atual: <span class="destaque" id="maior_lance">Esperando conexão...</span> reais por <span class="destaque" id="lider">Esperando conexão...</span> </p>
+                <p class="info_leilao">Tempo até término: <span class="destaque" id="tempo">Esperando conexão...</span> segundos </p> 
+            </div>
+            <div id="historico">
+                <h2>Histórico de lances</h2>
+                <ul id="lista_eventos">
+                    <li>Esperando lances...</li>
+                </ul>
+            </div>
+        </div>
     </div>
+    
     
     
 </body>

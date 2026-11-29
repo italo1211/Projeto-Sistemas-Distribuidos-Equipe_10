@@ -4,8 +4,8 @@ const http = require('http').createServer();
 //Pensei em usar essa biblioteca socket.IO porque ela usa websockets de uma
 //  maneira mais prática e consegue fazer broadcast no servidor.
 
-let historico_lances = [["inicial", 1500]]
-//Objeto com as informações do leilão
+let historico_lances = [["Lance inicial", 1500]]
+
 
 function get_maior_lance(historico){
     let maior = ["inicial", 1500];
@@ -16,18 +16,25 @@ function get_maior_lance(historico){
     }
     return maior;
 }
-
-let estado = {item_leiloado: "iPhone Duo", tempo: 60, lider: "Inicial", maior_lance: 1500, acabou: false}
+//Objeto com as informações do leilão
+let estado = {item_leiloado: "iPhone Duo", tempo: 10, lider: "Inicial", maior_lance: 1500, acabou: false}
 
 
 
 function atualizar_clientes(estado, socket) {
-    socket.emit('update', estado)
+    if (estado.tempo > 0) {
+        socket.emit('update', estado);
+        socket.emit('history', historico_lances);
+    }
+    else {
+        socket.emit('fim', estado.lider)
+    }
+
 }
 
 function atualizar_leilao(estado){
     if (estado.tempo > 0){
-        estado.tempo -= 1
+        estado.tempo -= 1;
     }
 }
 
@@ -53,7 +60,7 @@ io.on('connection', socket => {
         if (comando.toUpperCase().startsWith("BID")){//caso seja digitado em maiuscula ou minuuscula, o comando será reconhecido
             let valor = comando.slice(4);
             valor = Number(valor);
-            if (valor > estado.maior_lance) {
+            if (valor > estado.maior_lance && historico_lances[historico_lances.length - 1][0] != socket.id) {
                 historico_lances.push([socket.id, valor]);
                 lider_lance = get_maior_lance(historico_lances);
                 estado.lider = lider_lance[0];
@@ -62,9 +69,13 @@ io.on('connection', socket => {
                 
                 console.log(`O usuário ${socket.id} deu o maior lance! Lance atualizado para ${estado.maior_lance}`);
             } 
+            else if (historico_lances[historico_lances.length - 1][0] == socket.id){
+                socket.emit('response', "Você já é o líder do leilão!");
+                console.log(`O usuário ${socket.id} deu um lance de ${valor}, mas o usuário já é o líder do leilão.`);
+            }
             else{
                 socket.emit('response', "O valor não é maior que o lance do lider atual.");
-                console.log(`O usuário ${socket.id} deu um lance de ${valor} que é menor que o maior de ${estado.maior_lance}.`);
+                console.log(`O usuário ${socket.id} deu um lance de ${valor}, mas é menor que o maior de ${estado.maior_lance}.`);
             }
         
         }
