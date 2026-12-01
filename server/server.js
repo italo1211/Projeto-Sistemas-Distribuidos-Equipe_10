@@ -1,6 +1,38 @@
 //Criamos um servidor para receber dados
-const http = require('http').createServer();
+const fs = require('fs');
+const path = require ('path');
 
+const APP_DIR = path.join(__dirname, '..', 'app');
+
+const MIME_TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+};
+const http = require('http').createServer((req, res) =>{
+    // deixa o Socket.IO cuidar das rotas /socket.io/*
+    if (req.url.startsWith('/socket.io')) return;
+
+    const rota = req.url === '/' ? 'index.html' :req.url;
+    const caminhoArquivo = path.join(APP_DIR, rota);
+
+    //evita acesso fora da pasta app/
+    if (!caminhoArquivo.startsWith(APP_DIR)){
+        res.writeHead(403);
+        return res.end('acesso negado')
+    }
+
+    const ext = path.extname(caminhoArquivo);
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    fs.readFile(caminhoArquivo, (err, data) =>{
+        if (err){
+            res.writeHead(404);
+            return res.end('Arquivo nao encontrado');
+        }
+        res.writeHead(200, {'Content-Type': contentType });
+        res.end(data);
+    })
+})
 //Pensei em usar essa biblioteca socket.IO porque ela usa websockets de uma
 //  maneira mais prática e consegue fazer broadcast no servidor.
 
@@ -116,4 +148,4 @@ io.on('connection', socket => {
     setInterval(atualizar_clientes, 1000, estado, socket);
 })
 
-http.listen(8080, () => console.log('listening on http://localhost:8080'));
+http.listen(8080, '0.0.0.0', () => console.log('listening on http://0.0.0.0:8080'));
