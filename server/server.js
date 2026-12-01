@@ -38,23 +38,23 @@ const http = require('http').createServer((req, res) =>{
 
 //Esse array guarda os históricos de lances, é útil para que quando algum usuário se desconectar, 
 //o servidor consiga excluir os lances anteriores do usuário.
-//cada item do historico é uma array com o id do user e valor dado.
-let historico_lances = [["Lance inicial", 1500]]
+//cada item do historico é uma array com o id do user, valor dado e se está conectado no leilão.
+let historico_lances = [["David", 300, 1]]
 
 
 //Essa função serve para descobrir quem é o líder do leilão com base no histórico de lances
 //ela retorna a array do maior lance
 function get_maior_lance(historico){
-    let maior = ["inicial", 1500];
+    let maior = ["David", 300, 1];
     for (const lance of historico){
-        if (lance[1] > maior[1]){
+        if (lance[1] > maior[1] && lance[2]){
             maior = lance;
         }
     }
     return maior;
 }
 //Objeto com as informações do leilão
-let estado = {item_leiloado: "iPhone Duo", tempo: 60, lider: "Inicial", maior_lance: 1500, acabou: false}
+let estado = {item_leiloado: "Apontador laser de David", tempo: 180, lider: "David", maior_lance: 300, acabou: false}
 
 
 //Função que atualiza os clientes segundo a segundo, passando o dict estado e a array historico_lances.
@@ -95,11 +95,18 @@ io.on('connection', socket => {
     socket.on('comando', comando => {
     if(estado.tempo>0){ //if que ignora comandos que forem feitos após o encerramento do leilao
 
-        if (comando.toUpperCase().startsWith("BID")){//caso seja digitado em maiuscula ou minuuscula, o comando será reconhecido
+        if (comando.toUpperCase().startsWith("BID")){//caso seja digitado em maiuscula ou minuscula, o comando será reconhecido
             let valor = comando.slice(4);
+
             valor = Number(valor);
-            if (valor > estado.maior_lance && historico_lances[historico_lances.length - 1][0] != socket.id) {
-                historico_lances.push([socket.id, valor]);
+            //Se o lance for inválido por não ser um número ou ser infinito.
+            if(Number.isNaN(valor)){
+                socket.emit('response', "O valor deve ser válido!");
+                console.log(`O usuário ${socket.id} inseriu um valor inválido`);
+            }
+                //Se o lance for aceito...
+            else if (valor > estado.maior_lance && historico_lances[historico_lances.length - 1][0] != socket.id) {
+                historico_lances.push([socket.id, valor, 1]);
                 lider_lance = get_maior_lance(historico_lances);
                 estado.lider = lider_lance[0];
                 estado.maior_lance = lider_lance[1];
@@ -130,13 +137,12 @@ io.on('connection', socket => {
         socket.emit('response', "O leilão já chegou ao fim.");
     }
 })
-    //Quando um cliente desconecta, os lances dados por ele são apagados do histórico e uma mensagem é logada no terminal,
+    //Quando um cliente desconecta, os lances dados por ele são invalidados do histórico e uma mensagem é logada no terminal
     socket.on("disconnect", (reason) => {
         console.log(`O user ${socket.id} se desconectou!`)
         for ( const username_lance of historico_lances){
             if (username_lance[0] == socket.id){
-                index = historico_lances.indexOf(username_lance);
-                historico_lances.splice(index, 1);
+                username_lance[2] = 0;
                 lider_lance = get_maior_lance(historico_lances);
                 estado.lider = lider_lance[0];
                 estado.maior_lance = lider_lance[1];

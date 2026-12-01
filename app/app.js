@@ -59,9 +59,11 @@ socket.on('id', user_id => {
 socket.on('history', historico => {
     historico_lista.innerHTML = ""
     for (const lance of historico){
-        historico_lista.innerHTML += `
+        if (lance[2]){
+            historico_lista.innerHTML += `
             <li>${lance[0]} deu um lance de ${lance[1]}</li>
         `
+        }
     }    
 })
 
@@ -75,6 +77,9 @@ socket.on('fim', (ganhador) => {
 //Se acontecer algum problema com o servidor, um alerta é exibido.
 socket.on('disconnect', () => {
     alerta.textContent = "Algo deu errado e o servidor encerrou a conexão...";
+    setTimeout(() => {
+            alerta.textContent = ""
+        }, 4000);
     }
 )
 
