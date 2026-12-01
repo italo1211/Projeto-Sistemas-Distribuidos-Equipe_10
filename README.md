@@ -20,12 +20,17 @@ Essa escolha também se encaixa no leilão porque ele precisa de comunicação f
 │   ├── index.css              # Estilos da interface gráfica
 │   └── index.html             # HTML que mostra a interface gráfica
 ├── /server                    # Back-End
-│   ├── server.js              # Servidor que gerencia o leilão
+│   ├── server.js              # Servidor que gerencia o leilão e entrega o front-end
 │   └── package.json           # Lista as dependências do projeto
+├── DockerFile                 # Configuração da imagem Docker do projeto
+├── .dockerignore              # Arquivos ignorados no build do Docker
+├── .gitignore                 # Arquivos ignorados pelo Git
 └── README.md
 ```
 ## Instruções para rodar o projeto
-Primeiramente certifique-se que tem o node.js instalado
+
+### Rodando localmente com Node.js
+Primeiramente certifique-se que tem o Node.js instalado.
 
 Após isso, execute os seguintes comandos no terminal:
 ```bash
@@ -33,10 +38,37 @@ cd server
 npm install
 node server.js
 ```
-O servidor roda na porta 8080. Depois, execute o arquivo index.html da pasta app.
+O servidor roda na porta `8080` escutando em `0.0.0.0` e já entrega a interface gráfica automaticamente. Basta abrir o navegador e acessar `http://localhost:8080` (ou `http://<IP_DO_SERVIDOR>:8080` em outras máquinas da mesma sub-rede).
+
+### Rodando com Docker
+Certifique-se de que o Docker está instalado e em execução. Na raiz do projeto, execute:
+```bash
+docker build -f DockerFile -t leilao-virtual .
+docker run -d -p 8080:8080 --name leilao leilao-virtual
+```
+Depois disso, acesse `http://localhost:8080` na máquina servidor ou `http://<IP_DO_SERVIDOR>:8080` a partir de outras máquinas conectadas na mesma sub-rede (lembrando de liberar a porta `8080` no firewall, se necessário).
+
+Comandos úteis para acompanhar ou controlar o servidor no Docker:
+```bash
+docker logs -f leilao   # Acompanhar os logs do servidor em tempo real
+docker restart leilao   # Reiniciar o leilão (reseta tempo, lances e histórico)
+docker stop leilao      # Parar o servidor
+```
+
+### Como abrir várias interfaces e simular lances simultâneos
+Para testar o leilão com múltiplos participantes, basta abrir `http://localhost:8080` em várias abas do navegador (ou acessar `http://<IP_DO_SERVIDOR>:8080` em máquinas diferentes na mesma sub-rede). Cada aba/máquina receberá seu próprio ID de usuário e passará a ver o mesmo estado em tempo real.
+
+Para simular lances simultâneos e testar o desempate:
+1. Em duas ou mais abas/máquinas, digite um lance com o mesmo valor (por exemplo, `BID 2000`) na caixa de comandos.
+2. Envie o comando ao mesmo tempo nos clientes.
+3. Apenas o primeiro lance processado pelo servidor será aceito e assumirá a liderança, enquanto o outro cliente receberá a mensagem de rejeição e o histórico será atualizado para todos.
+4. Para testar a perda de liderança, envie um lance maior (por exemplo, `BID 2500`) a partir de outro cliente e observe o alerta exibido para o antigo líder.
 
 ## Estado atual do projeto
-Atualmente, o projeto já está com o fluxo completo do leilão implementado. Além das regras de negócio entre clientes e servidor, da atualização segundo a segundo do estado do leilão e dos logs no terminal do servidor, o projeto agora também conta com:<br>
+Atualmente, o projeto já está com o fluxo completo do leilão implementado e pronto para rodar tanto localmente quanto em rede via Docker. Além das regras de negócio entre clientes e servidor, da atualização segundo a segundo do estado do leilão e dos logs no terminal do servidor, o projeto agora também conta com:<br>
+- Dockerização do projeto (`DockerFile` e `.dockerignore`), facilitando a execução do servidor em qualquer máquina.<br>
+- Servidor HTTP integrado no `server.js` que entrega os arquivos estáticos da interface (`app/`) com proteção contra acesso a diretórios externos e escuta em `0.0.0.0:8080`, permitindo acesso de múltiplos clientes na mesma sub-rede apenas pelo navegador usando o IP da máquina servidor.<br>
+- Conexão dinâmica do cliente com Socket.IO (`io()`), conectando automaticamente no servidor de onde a página foi carregada.<br>
 - Histórico de lances armazenado no servidor e exibido em tempo real na interface dos clientes.<br>
 - Mensagem de encerramento do leilão exibindo o vencedor para todos os clientes quando o tempo chega ao fim.<br>
 - Tratamento de desconexão dos clientes, removendo os lances do usuário que saiu do histórico e recalculando o líder e o maior lance atual.<br>

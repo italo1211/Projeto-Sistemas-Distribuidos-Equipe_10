@@ -1,4 +1,4 @@
-const socket = io('ws://localhost:8080')
+const socket = io()
 
 //Da mesma maneira que no server.js, os clientes utilizam a biblioteca socket.IO
 
